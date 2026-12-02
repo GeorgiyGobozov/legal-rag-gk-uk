@@ -152,6 +152,9 @@ class GenerateResponse(BaseModel):
     generated_answer_warning: Optional[str] = Field(
         None, description="«Ответ недостоверный…», если генерация не прошла проверку"
     )
+    generated_answer_explanation: Optional[str] = Field(
+        None, description="Почему черновик LLM недостоверен / не юридический вывод"
+    )
     truncated: bool = Field(False, description="Был ли сокращён текст нормы в ответе")
     faithfulness: FaithfulnessInfo
     retrieved_chunks: List[LegalChunk]
@@ -287,6 +290,7 @@ async def generate_legal_advice(req: GenerateRequest):
         generated_answer=result.get("generated_answer"),
         generated_answer_supported=result.get("generated_answer_supported"),
         generated_answer_warning=result.get("generated_answer_warning"),
+        generated_answer_explanation=result.get("generated_answer_explanation"),
         truncated=bool(result.get("truncated", False)),
         faithfulness=FaithfulnessInfo(
             status=faithfulness["status"],

@@ -837,10 +837,19 @@
                 if (data.generated_answer) {
                     const ok = data.generated_answer_supported === true;
                     generatedAnswerNote.style.color = ok ? '#15803d' : '#b91c1c';
-                    generatedAnswerNote.innerText =
-                        (ok ? 'Квалификация модели (прошла проверку): ' : 'Ответ недостоверный — не прошёл FaithfulnessGuard; используйте норму выше. Сгенерировано: ') +
-                        String(data.generated_answer) +
-                        (data.generated_answer_warning ? (' ' + data.generated_answer_warning) : '');
+                    if (ok) {
+                        generatedAnswerNote.innerText = 'Квалификация модели (прошла проверку): ' + String(data.generated_answer);
+                    } else {
+                        // одно предупреждение + пояснение; без дубля warning
+                        const warn = data.generated_answer_warning || 'Ответ недостоверный: не прошёл FaithfulnessGuard.';
+                        const expl = data.generated_answer_explanation || 'Недостоверный черновик LLM; не юридический вывод.';
+                        generatedAnswerNote.innerText =
+                            'Недостоверный черновик LLM (отброшен; не юридический вывод).\n' +
+                            warn + '\n' +
+                            'Смысл/причина: ' + expl + '\n' +
+                            'Черновик LLM:\n' + String(data.generated_answer) +
+                            '\nИспользуйте дословную норму и «Итоговый ответ» выше.';
+                    }
                 } else {
                     generatedAnswerNote.innerText = '';
                 }

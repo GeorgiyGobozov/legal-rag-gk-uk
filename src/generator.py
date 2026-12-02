@@ -288,12 +288,20 @@ def _build_final_answer(
 
     if conditions_q and not sanction_q:
         conds = _extract_conditions(text)
-        # Полная формулировка нормы + выделенные дословные условия.
         if base:
-            if conds:
-                joined = " ".join(c for c in conds if c != base)
-                return f"{base} Условия: {joined}".strip() if joined and joined not in base else base
-            return base
+            # Краткий вывод + выделенные условия; НЕ повторяем всю норму из п.2.
+            short = base.split(",")[0].strip().rstrip(".")
+            # Сохраняем и «то есть при защите...», и «если.../либо...».
+            cond_text = base.split("то есть", 1)[-1].strip().rstrip(".") if "то есть" in base else ""
+            if not cond_text:
+                if_cond = re.search(r"(если\s+.*)", base, re.I)
+                cond_text = if_cond.group(1).strip().rstrip(".") if if_cond else ""
+            if not cond_text:
+                extra = [c for c in conds if c != base]
+                cond_text = " ".join(extra).strip().rstrip(".")
+            if cond_text:
+                return f"{short}; условия: {cond_text}"
+            return short
 
     if sanction_q:
         if has_sanction and sanction:
@@ -688,6 +696,7 @@ class LegalGenerator:
         generated_answer: Optional[str] = None
         generated_answer_supported: Optional[bool] = None
         generated_answer_warning: Optional[str] = None
+        generated_answer_explanation: Optional[str] = None
 
         if not context_chunks:
             answer = extractive_answer
@@ -735,9 +744,11 @@ class LegalGenerator:
                 answer_kind = "extractive_fallback"
                 qualification_rejected = True
                 generated_answer_supported = False
-                generated_answer_warning = (
-                    "Ответ недостоверный: сгенерированный текст не прошёл FaithfulnessGuard; "
-                    "используйте grounded-ответ/норму."
+                generated_answer_warning = "Ответ недостоверный: не прошёл FaithfulnessGuard."
+                generated_answer_explanation = (
+                    "Недостоверный черновик LLM; не юридический вывод. Модель добавила/изменила "
+                    "формулировки, не подтверждённые выбранной нормой (или санкцией/числом), поэтому guard отклонил; "
+                    "используйте дословную норму и «Итоговый ответ» выше."
                 )
 
         faithfulness = self.verify_faithfulness(answer, context_chunks)
@@ -763,6 +774,7 @@ class LegalGenerator:
             "generated_answer": generated_answer,
             "generated_answer_supported": generated_answer_supported,
             "generated_answer_warning": generated_answer_warning,
+            "generated_answer_explanation": generated_answer_explanation,
             "truncated": bool(extractive_meta.get("truncated", False)),
             "qualification_rejected": qualification_rejected,
             "primary_citation": (

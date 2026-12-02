@@ -177,6 +177,7 @@ class LegalRAGPipeline:
             "generated_answer": gen_stats.get("generated_answer"),
             "generated_answer_supported": gen_stats.get("generated_answer_supported"),
             "generated_answer_warning": gen_stats.get("generated_answer_warning"),
+            "generated_answer_explanation": gen_stats.get("generated_answer_explanation"),
             "truncated": bool(gen_stats.get("truncated", False)),
             "primary_citation": gen_stats.get("primary_citation"),
             "qualification_rejected": bool(gen_stats.get("qualification_rejected", False)),
