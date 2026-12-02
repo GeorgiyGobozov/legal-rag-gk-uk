@@ -143,6 +143,15 @@ class GenerateResponse(BaseModel):
     final_answer: Optional[str] = Field(
         None, description="Краткий итоговый ответ на поставленный вопрос (grounded; без новых фактов)"
     )
+    generated_answer: Optional[str] = Field(
+        None, description="Сырой сгенерированный текст Qwen (если вызывался); НЕ является достоверным без guard"
+    )
+    generated_answer_supported: Optional[bool] = Field(
+        None, description="Прошла ли генерация FaithfulnessGuard"
+    )
+    generated_answer_warning: Optional[str] = Field(
+        None, description="«Ответ недостоверный…», если генерация не прошла проверку"
+    )
     truncated: bool = Field(False, description="Был ли сокращён текст нормы в ответе")
     faithfulness: FaithfulnessInfo
     retrieved_chunks: List[LegalChunk]
@@ -275,6 +284,9 @@ async def generate_legal_advice(req: GenerateRequest):
         answer=result["answer"],
         answer_kind=result.get("answer_kind"),
         final_answer=result.get("final_answer"),
+        generated_answer=result.get("generated_answer"),
+        generated_answer_supported=result.get("generated_answer_supported"),
+        generated_answer_warning=result.get("generated_answer_warning"),
         truncated=bool(result.get("truncated", False)),
         faithfulness=FaithfulnessInfo(
             status=faithfulness["status"],

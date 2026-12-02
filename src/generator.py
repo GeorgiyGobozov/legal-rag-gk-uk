@@ -684,6 +684,10 @@ class LegalGenerator:
         generation_time = 0.0
         peak_vram = 0.0
         qualification_rejected = False
+        # Генеративный ответ Qwen (если вызывался). Не влияет на основной grounded answer.
+        generated_answer: Optional[str] = None
+        generated_answer_supported: Optional[bool] = None
+        generated_answer_warning: Optional[str] = None
 
         if not context_chunks:
             answer = extractive_answer
@@ -719,14 +723,22 @@ class LegalGenerator:
             generated_tokens = len(gen_tokens)
             raw_summary = self.tokenizer.decode(gen_tokens, skip_special_tokens=True).strip()
             summary = self.postprocess_summary(raw_summary, context_chunks)
+            generated_answer = summary or None
             primary_chunk = extractive_meta.get("primary")
             if self._summary_is_supported(summary, context_chunks, primary_chunk):
                 answer = f"{extractive_answer}\n\nКвалификация: {summary}"
                 answer_kind = "extractive+llm"
+                generated_answer_supported = True
+                generated_answer_warning = None
             else:
                 answer = extractive_answer
                 answer_kind = "extractive_fallback"
                 qualification_rejected = True
+                generated_answer_supported = False
+                generated_answer_warning = (
+                    "Ответ недостоверный: сгенерированный текст не прошёл FaithfulnessGuard; "
+                    "используйте grounded-ответ/норму."
+                )
 
         faithfulness = self.verify_faithfulness(answer, context_chunks)
         if answer_kind in {"extractive", "extractive+llm", "extractive_fallback"}:
@@ -748,6 +760,9 @@ class LegalGenerator:
             "vram_allocated_mb": peak_vram,
             "answer_kind": answer_kind,
             "final_answer": final_answer,
+            "generated_answer": generated_answer,
+            "generated_answer_supported": generated_answer_supported,
+            "generated_answer_warning": generated_answer_warning,
             "truncated": bool(extractive_meta.get("truncated", False)),
             "qualification_rejected": qualification_rejected,
             "primary_citation": (

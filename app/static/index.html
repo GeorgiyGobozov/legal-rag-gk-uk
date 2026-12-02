@@ -636,6 +636,7 @@
                 <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.35rem; color: var(--slate-900);">Правовая позиция ассистента</h3>
                 <div id="answerKindNote" style="font-size: 0.8rem; color: var(--slate-500); margin-bottom: 0.35rem;"></div>
                 <div id="finalAnswerNote" style="font-size: 0.9rem; color: var(--slate-700, #334155); margin-bottom: 0.85rem;"></div>
+                <div id="generatedAnswerNote" style="font-size: 0.85rem; margin-bottom: 0.85rem;"></div>
                 <div class="answer-content" id="answerContent"></div>
 
                 <div class="citations-section" id="citationsSection">
@@ -828,6 +829,21 @@
             if (finalAnswerNote) {
                 finalAnswerNote.innerText = '';
                 finalAnswerNote.style.display = 'none';
+            }
+
+            // Сгенерированный Qwen-текст: показываем отдельно; если не прошёл guard — «ответ недостоверный».
+            const generatedAnswerNote = document.getElementById('generatedAnswerNote');
+            if (generatedAnswerNote) {
+                if (data.generated_answer) {
+                    const ok = data.generated_answer_supported === true;
+                    generatedAnswerNote.style.color = ok ? '#15803d' : '#b91c1c';
+                    generatedAnswerNote.innerText =
+                        (ok ? 'Квалификация модели (прошла проверку): ' : 'Ответ недостоверный — не прошёл FaithfulnessGuard; используйте норму выше. Сгенерировано: ') +
+                        String(data.generated_answer) +
+                        (data.generated_answer_warning ? (' ' + data.generated_answer_warning) : '');
+                } else {
+                    generatedAnswerNote.innerText = '';
+                }
             }
 
             // 2. Рендеринг ответа (Markdown)
