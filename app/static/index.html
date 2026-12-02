@@ -578,6 +578,15 @@
                     </select>
                 </div>
                 <div class="control-group">
+                    <label for="answerMode">Режим ответа (Generation):</label>
+                    <select id="answerMode">
+                        <option value="" selected>Авто (конфиг сервера)</option>
+                        <option value="grounded">grounded — без LLM + Итоговый ответ</option>
+                        <option value="hybrid">hybrid — Qwen + FaithfulnessGuard</option>
+                        <option value="llm">llm — резервный + fallback</option>
+                    </select>
+                </div>
+                <div class="control-group">
                     <label for="topK">Количество статей контекста (Top-K):</label>
                     <div class="range-container">
                         <input type="range" id="topK" min="1" max="5" value="5" oninput="document.getElementById('topKVal').innerText = this.value">
@@ -625,7 +634,8 @@
                 </div>
                 
                 <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.35rem; color: var(--slate-900);">Правовая позиция ассистента</h3>
-                <div id="answerKindNote" style="font-size: 0.8rem; color: var(--slate-500); margin-bottom: 0.85rem;"></div>
+                <div id="answerKindNote" style="font-size: 0.8rem; color: var(--slate-500); margin-bottom: 0.35rem;"></div>
+                <div id="finalAnswerNote" style="font-size: 0.9rem; color: var(--slate-700, #334155); margin-bottom: 0.85rem;"></div>
                 <div class="answer-content" id="answerContent"></div>
 
                 <div class="citations-section" id="citationsSection">
@@ -706,6 +716,8 @@
 
             const filterCode = document.getElementById('filterCode').value || null;
             const searchMode = document.getElementById('searchMode').value;
+            const answerModeEl = document.getElementById('answerMode');
+            const answerMode = (answerModeEl && answerModeEl.value) ? answerModeEl.value : null;
             const topK = parseInt(document.getElementById('topK').value);
 
             // Показываем спиннер и скрываем результаты
@@ -721,6 +733,7 @@
                         query: query,
                         filter_code: filterCode,
                         mode: searchMode,
+                        answer_mode: answerMode,
                         top_k: topK
                     })
                 });
@@ -803,6 +816,20 @@
             }
             if (data.truncated) {
                 kindNote.innerText += ' Текст нормы показан сокращённо; полный фрагмент доступен в источнике ниже.';
+            }
+            // Явный режим + статус генерации + отклонение квалификации + токены
+            const genTokens = (data.metrics && data.metrics.generated_tokens != null) ? data.metrics.generated_tokens : 0;
+            kindNote.innerText += ` [answer_kind=${data.answer_kind || '—'}; ` +
+                `qualification_rejected=${!!data.qualification_rejected}; generated_tokens=${genTokens}]`;
+
+            // Итоговый ответ (короткий, grounded; отвечает именно на вопрос)
+            const finalAnswerNote = document.getElementById('finalAnswerNote');
+            if (finalAnswerNote) {
+                if (data.final_answer) {
+                    finalAnswerNote.innerText = 'Итоговый ответ: ' + String(data.final_answer);
+                } else {
+                    finalAnswerNote.innerText = '';
+                }
             }
 
             // 2. Рендеринг ответа (Markdown)
