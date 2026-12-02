@@ -232,8 +232,12 @@ def _extract_sanction(text: str) -> Optional[str]:
     return sanction or None
 
 
-def _first_sentence(text: str, max_chars: int = 320) -> str:
-    """Первое содержательное предложение нормы (без технических хвостов)."""
+def _first_sentence(text: str, max_chars: int | None = None) -> str:
+    """Первое содержательное предложение нормы (без технических хвостов).
+
+    НЕ обрезаем по символам: «Итоговый ответ» не должен заканчиваться на полуслове.
+    `max_chars` оставлен для совместимости, но по умолчанию не применяется.
+    """
     cleaned = _normalize_ws(text or "").strip()
     if not cleaned:
         return ""
@@ -241,8 +245,26 @@ def _first_sentence(text: str, max_chars: int = 320) -> str:
         end = period.end()
         sent = cleaned[:end].strip()
         if len(sent) >= 12:
-            return sent[:max_chars].strip()
-    return cleaned[:max_chars].strip()
+            return sent if max_chars is None else sent[:max_chars].strip()
+    return cleaned if max_chars is None else cleaned[:max_chars].strip()
+
+
+def _extract_conditions(text: str) -> list[str]:
+    """Дословные фрагменты-условия из текста нормы (без добавления новых фактов)."""
+    cleaned = _normalize_ws(text or "")
+    parts = re.split(r"(?<=[.;])\s+", cleaned)
+    out: list[str] = []
+    keys = (
+        r"\bесли\b", r"\bпри\b", r"\bв случае\b", r"\bкогда\b", r"\bв случаях\b",
+        r"\bпри условии\b", r"\bнеобходимо\b", r"\bтолько\b",
+    )
+    for p in parts:
+        p = p.strip()
+        if not p:
+            continue
+        if any(re.search(k, p, re.I) for k in keys):
+            out.append(p)
+    return out
 
 
 def _build_final_answer(
@@ -262,6 +284,16 @@ def _build_final_answer(
     sanction_q = bool(re.search(r"ответствен|наказан|санкц|грозит|кара|накажут|чем\s+грозит", q, re.I))
     definition_q = bool(re.search(r"что\s+(?:призна|такое|понима|счита)|каков|является\s+ли", q, re.I))
     yesno_q = bool(re.search(r"является\s+ли|считается\s+ли|можно\s+ли|допустимо\s+ли|правомерно", q, re.I))
+    conditions_q = bool(re.search(r"при\s+каких\s+условиях|в\s+каких\s+случаях|когда|при\s+чем|при\s+каком", q, re.I))
+
+    if conditions_q and not sanction_q:
+        conds = _extract_conditions(text)
+        # Полная формулировка нормы + выделенные дословные условия.
+        if base:
+            if conds:
+                joined = " ".join(c for c in conds if c != base)
+                return f"{base} Условия: {joined}".strip() if joined and joined not in base else base
+            return base
 
     if sanction_q:
         if has_sanction and sanction:

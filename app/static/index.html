@@ -822,14 +822,12 @@
             kindNote.innerText += ` [answer_kind=${data.answer_kind || '—'}; ` +
                 `qualification_rejected=${!!data.qualification_rejected}; generated_tokens=${genTokens}]`;
 
-            // Итоговый ответ (короткий, grounded; отвечает именно на вопрос)
+            // Итоговый ответ уже есть в answer как «4. Итоговый ответ» + поле final_answer;
+            // отдельный дубль не показываем, чтобы не задваивать.
             const finalAnswerNote = document.getElementById('finalAnswerNote');
             if (finalAnswerNote) {
-                if (data.final_answer) {
-                    finalAnswerNote.innerText = 'Итоговый ответ: ' + String(data.final_answer);
-                } else {
-                    finalAnswerNote.innerText = '';
-                }
+                finalAnswerNote.innerText = '';
+                finalAnswerNote.style.display = 'none';
             }
 
             // 2. Рендеринг ответа (Markdown)
