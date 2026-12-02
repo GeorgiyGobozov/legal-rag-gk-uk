@@ -105,6 +105,15 @@ class GenerateRequest(BaseModel):
     filter_code: Optional[str] = Field(None, description="Фильтр по кодексу", json_schema_extra={"example": "ГК РФ"})
     top_k: int = Field(5, ge=1, le=10, description="Количество статей контекста")
     mode: str = Field("hybrid", description="Режим поиска ('hybrid' или 'dense')", json_schema_extra={"example": "hybrid"})
+    answer_mode: Optional[str] = Field(
+        None,
+        description=(
+            "Режим генерации: 'grounded' (без LLM, экстрактивный + «Итоговый ответ»), "
+            "'hybrid' (добавить проверяемую квалификацию Qwen под FaithfulnessGuard), "
+            "'llm' (резервный генеративный режим с fallback). По умолчанию — из конфига."
+        ),
+        json_schema_extra={"example": "grounded"},
+    )
 
 
 class FaithfulnessInfo(BaseModel):
@@ -130,6 +139,9 @@ class GenerateResponse(BaseModel):
     answer: str
     answer_kind: Optional[str] = Field(
         None, description="extractive, extractive+llm, extractive_fallback или refusal"
+    )
+    final_answer: Optional[str] = Field(
+        None, description="Краткий итоговый ответ на поставленный вопрос (grounded; без новых фактов)"
     )
     truncated: bool = Field(False, description="Был ли сокращён текст нормы в ответе")
     faithfulness: FaithfulnessInfo
@@ -236,7 +248,8 @@ async def generate_legal_advice(req: GenerateRequest):
             query=req.query,
             filter_code=req.filter_code,
             top_k=req.top_k,
-            mode=req.mode
+            mode=req.mode,
+            answer_mode=req.answer_mode,
         )
     except Exception as e:
         logger.error(f"Ошибка при формировании ответа: {e}")
@@ -261,6 +274,7 @@ async def generate_legal_advice(req: GenerateRequest):
         query=result["query"],
         answer=result["answer"],
         answer_kind=result.get("answer_kind"),
+        final_answer=result.get("final_answer"),
         truncated=bool(result.get("truncated", False)),
         faithfulness=FaithfulnessInfo(
             status=faithfulness["status"],

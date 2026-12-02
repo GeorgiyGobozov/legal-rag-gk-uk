@@ -232,6 +232,54 @@ def _extract_sanction(text: str) -> Optional[str]:
     return sanction or None
 
 
+def _first_sentence(text: str, max_chars: int = 320) -> str:
+    """Первое содержательное предложение нормы (без технических хвостов)."""
+    cleaned = _normalize_ws(text or "").strip()
+    if not cleaned:
+        return ""
+    for period in re.finditer(r"[.!?](?:\s|$)", cleaned):
+        end = period.end()
+        sent = cleaned[:end].strip()
+        if len(sent) >= 12:
+            return sent[:max_chars].strip()
+    return cleaned[:max_chars].strip()
+
+
+def _build_final_answer(
+    query: str,
+    citation: str,
+    text: str,
+    sanction: Optional[str],
+    has_sanction: bool,
+    code: str,
+) -> str:
+    """
+    Краткий ИТОГОВЫЙ ответ, который отвечает именно на вопрос, но НЕ выходит за
+    пределы дословного текста выбранной нормы (grounded; без LLM и без новых фактов).
+    """
+    q = query or ""
+    base = _first_sentence(text)
+    sanction_q = bool(re.search(r"ответствен|наказан|санкц|грозит|кара|накажут|чем\s+грозит", q, re.I))
+    definition_q = bool(re.search(r"что\s+(?:призна|такое|понима|счита)|каков|является\s+ли", q, re.I))
+    yesno_q = bool(re.search(r"является\s+ли|считается\s+ли|можно\s+ли|допустимо\s+ли|правомерно", q, re.I))
+
+    if sanction_q:
+        if has_sanction and sanction:
+            return f"По норме {citation}: {sanction}"
+        return (
+            f"По тексту нормы {citation} отдельная санкция в выбранном фрагменте не указана; "
+            f"см. дословное содержание выше."
+        )
+    if base:
+        if yesno_q:
+            return (
+                f"{base} Автоматический ответ «да/нет» к фактам не применяется; "
+                f"квалификация фактов требует отдельного анализа (режим hybrid)."
+            )
+        return base
+    return f"См. дословную норму {citation} выше."
+
+
 class LegalGenerator:
     """
     Модуль генерации правовых ответов на базе Qwen2.5-0.5B-Instruct
@@ -479,12 +527,21 @@ class LegalGenerator:
             else:
                 value = "В приведённом фрагменте санкция не указана."
 
+        final_answer = _build_final_answer(
+            query=query,
+            citation=citation,
+            text=text,
+            sanction=sanction,
+            has_sanction=bool(sanction),
+            code=str(primary.get("code", "")),
+        )
         answer = (
             f"1. Применимая норма: {header}\n"
             f"2. Содержание нормы (дословно): «{text}»\n"
-            f"3. {label}: {value}"
+            f"3. {label}: {value}\n"
+            f"4. Итоговый ответ: {final_answer}"
         )
-        return answer, {"truncated": truncated, "primary": primary}
+        return answer, {"truncated": truncated, "primary": primary, "final_answer": final_answer}
 
     @staticmethod
     def postprocess_summary(text: str, context_chunks: List[Dict[str, Any]]) -> str:
@@ -648,12 +705,17 @@ class LegalGenerator:
 
         speed = generated_tokens / generation_time if generation_time > 0 else 0.0
 
+        final_answer = extractive_meta.get("final_answer", "")
+        if answer_kind == "refusal":
+            final_answer = answer
+
         stats = {
             "generation_time_sec": round(generation_time, 3),
             "generated_tokens": generated_tokens,
             "tokens_per_sec": round(speed, 1),
             "vram_allocated_mb": peak_vram,
             "answer_kind": answer_kind,
+            "final_answer": final_answer,
             "truncated": bool(extractive_meta.get("truncated", False)),
             "qualification_rejected": qualification_rejected,
             "primary_citation": (

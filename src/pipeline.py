@@ -76,7 +76,8 @@ class LegalRAGPipeline:
         query: str,
         filter_code: Optional[str] = None,
         top_k: Optional[int] = None,
-        mode: str = "hybrid"
+        mode: str = "hybrid",
+        answer_mode: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Полный цикл обработки запроса: поиск (hybrid или dense) + генерация + верификация.
@@ -98,6 +99,7 @@ class LegalRAGPipeline:
                 "filter_code": filter_code,
                 "answer": refusal_answer,
                 "answer_kind": "refusal",
+                "final_answer": refusal_answer,
                 "truncated": False,
                 "retrieved_chunks": [],
                 "faithfulness": {
@@ -136,7 +138,10 @@ class LegalRAGPipeline:
         retrieval_time = time.time() - t_ret_0
 
         # 3. Этап Generation & Faithfulness
-        answer_mode = self.config["models"]["generator"].get("answer_mode", "hybrid")
+        # answer_mode можно передать per-request; иначе берём из конфига.
+        # "grounded" — без LLM (только экстрактивный + Итоговый ответ);
+        # "hybrid"/"llm" — подключить генерацию Qwen под FaithfulnessGuard.
+        answer_mode = answer_mode or self.config["models"]["generator"].get("answer_mode", "hybrid")
         answer, gen_stats = self.generator.generate(
             query=query,
             context_chunks=retrieved_chunks,
@@ -168,6 +173,7 @@ class LegalRAGPipeline:
             "filter_code": filter_code,
             "answer": answer,
             "answer_kind": gen_stats.get("answer_kind", "extractive"),
+            "final_answer": gen_stats.get("final_answer", ""),
             "truncated": bool(gen_stats.get("truncated", False)),
             "primary_citation": gen_stats.get("primary_citation"),
             "qualification_rejected": bool(gen_stats.get("qualification_rejected", False)),
