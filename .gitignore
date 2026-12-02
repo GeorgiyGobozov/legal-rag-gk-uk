@@ -1,0 +1,41 @@
+# Только исходный код в репозитории. Документация/СТО/отчёты/артефакты — на диске, не в git.
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Всё, что не исходный код приложения
+README.md
+CHANGELOG.md
+master-promt.md
+Kursovaya_rabota__Prikladnye_zadachi_II.pdf
+sto-13-2016(2).pdf
+reports/
+data/
+notebooks/
+scripts/
+docs/
+*.pdf
+*.docx
+*.pptx
+*.md
+!.gitignore
+
+# Собранные артефакты / индексы / модели
+data/processed/faiss_index/
+*.faiss
+*.pkl
+models/
+model_cache/
+outputs/

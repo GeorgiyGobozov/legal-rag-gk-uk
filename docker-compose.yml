@@ -1,0 +1,26 @@
+services:
+  legal-rag:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: legal-rag-assistant
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - HF_HUB_DISABLE_XET=1
+      - HF_ENDPOINT=https://hf-mirror.com
+    volumes:
+      - ./data:/app/data
+      - ./reports:/app/reports
+      - ./src:/app/src
+      - ./app:/app/app
+      - C:/Users/Гоша/.cache/huggingface:/root/.cache/huggingface
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

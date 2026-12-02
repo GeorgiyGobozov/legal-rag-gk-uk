@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Юридический RAG-ассистент: ГК РФ и УК РФ</title>
+    <!-- Подключение шрифтов и стилей -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --primary: #1E3A8A;
+            --primary-hover: #1D4ED8;
+            --primary-light: #EFF6FF;
+            --slate-900: #0F172A;
+            --slate-800: #1E293B;
+            --slate-700: #334155;
+            --slate-600: #475569;
+            --slate-500: #64748B;
+            --slate-200: #E2E8F0;
+            --slate-100: #F1F5F9;
+            --slate-50: #F8FAFC;
+            --white: #FFFFFF;
+            
+            --success-bg: #ECFDF5;
+            --success-border: #A7F3D0;
+            --success-text: #065F46;
+            
+            --warning-bg: #FFFBEB;
+            --warning-border: #FDE68A;
+            --warning-text: #92400E;
+            
+            --danger-bg: #FEF2F2;
+            --danger-border: #FECACA;
+            --danger-text: #991B1B;
+
+            --info-bg: #F0F9FF;
+            --info-border: #BAE6FD;
+            --info-text: #0369A1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--slate-100);
+            color: var(--slate-800);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Навигационная панель */
+        header {
+            background-color: var(--white);
+            border-bottom: 1px solid var(--slate-200);
+            padding: 0.85rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .header-logo {
+            font-size: 1.8rem;
+        }
+
+        .header-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--slate-900);
+            letter-spacing: -0.02em;
+        }
+
+        .header-subtitle {
+            font-size: 0.8rem;
+            color: var(--slate-500);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            background-color: var(--primary-light);
+            color: var(--primary);
+            border: 1px solid #BFDBFE;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #10B981;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+        }
+
+        .swagger-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.4rem 0.85rem;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-decoration: none;
+            color: var(--slate-700);
+            background-color: var(--slate-50);
+            border: 1px solid var(--slate-200);
+            transition: all 0.2s;
+        }
+
+        .swagger-btn:hover {
+            background-color: var(--slate-200);
+            color: var(--slate-900);
+        }
+
+        /* Основной контейнер */
+        main {
+            max-width: 1280px;
+            width: 100%;
+            margin: 1.5rem auto;
+            padding: 0 1.5rem;
+            flex: 1;
+        }
+
+        .card {
+            background-color: var(--white);
+            border: 1px solid var(--slate-200);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        /* Панель параметров */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--slate-700);
+            margin-bottom: 0.4rem;
+        }
+
+        select, input[type="text"], textarea {
+            width: 100%;
+            padding: 0.55rem 0.75rem;
+            font-family: inherit;
+            font-size: 0.9rem;
+            color: var(--slate-800);
+            background-color: var(--white);
+            border: 1px solid var(--slate-200);
+            border-radius: 6px;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
+        }
+
+        .range-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .range-container input[type="range"] {
+            flex: 1;
+        }
+
+        .range-val {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 0.95rem;
+            min-width: 1.5rem;
+        }
+
+        /* Пресеты запросов */
+        .presets-bar {
+            margin-bottom: 1rem;
+        }
+
+        .presets-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--slate-500);
+            margin-bottom: 0.5rem;
+        }
+
+        .presets-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .preset-chip {
+            background-color: var(--slate-100);
+            border: 1px solid var(--slate-200);
+            border-radius: 9999px;
+            padding: 0.35rem 0.8rem;
+            font-size: 0.82rem;
+            color: var(--slate-700);
+            cursor: pointer;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .preset-chip:hover {
+            background-color: var(--primary-light);
+            border-color: #BFDBFE;
+            color: var(--primary);
+            transform: translateY(-1px);
+        }
+
+        /* Текстовое поле и кнопка */
+        textarea {
+            resize: vertical;
+            min-height: 85px;
+            margin-bottom: 1rem;
+        }
+
+        .action-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: var(--white);
+            border: none;
+            border-radius: 8px;
+            padding: 0.65rem 1.4rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--slate-600);
+            border: 1px solid var(--slate-200);
+            border-radius: 8px;
+            padding: 0.65rem 1.1rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--slate-100);
+            color: var(--slate-800);
+        }
+
+        /* Индикатор загрузки */
+        .spinner-wrapper {
+            display: none;
+            text-align: center;
+            padding: 2.5rem 1rem;
+        }
+
+        .spinner {
+            width: 44px;
+            height: 44px;
+            border: 4px solid var(--slate-200);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .spinner-text {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--slate-600);
+        }
+
+        /* Сетка результатов */
+        .results-container {
+            display: none;
+            grid-template-columns: 7fr 5fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 992px) {
+            .results-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Faithfulness Badge */
+        .badge-faithfulness {
+            padding: 0.65rem 1rem;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .badge-verified {
+            background-color: var(--success-bg);
+            border: 1px solid var(--success-border);
+            color: var(--success-text);
+        }
+
+        .badge-refusal {
+            background-color: var(--info-bg);
+            border: 1px solid var(--info-border);
+            color: var(--info-text);
+        }
+
+        .badge-extractive {
+            background-color: #F0FDF4;
+            border: 1px solid #BBF7D0;
+            color: #166534;
+        }
+
+        .badge-warning {
+            background-color: var(--warning-bg);
+            border: 1px solid var(--warning-border);
+            color: var(--warning-text);
+        }
+
+        .badge-hallucination {
+            background-color: var(--danger-bg);
+            border: 1px solid var(--danger-border);
+            color: var(--danger-text);
+        }
+
+        /* Ответ ассистента */
+        .answer-content {
+            font-size: 0.96rem;
+            line-height: 1.65;
+            color: var(--slate-800);
+        }
+
+        .answer-content p {
+            margin-bottom: 0.85rem;
+        }
+
+        .answer-content ul, .answer-content ol {
+            margin-left: 1.5rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .citations-section {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--slate-200);
+        }
+
+        .citations-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--slate-500);
+            margin-bottom: 0.5rem;
+        }
+
+        .citation-tag {
+            display: inline-block;
+            background-color: var(--primary-light);
+            color: var(--primary);
+            border: 1px solid #BFDBFE;
+            padding: 0.2rem 0.55rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            margin-right: 0.4rem;
+            margin-bottom: 0.4rem;
+        }
+
+        /* Метрики и фрагменты контекста */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .metric-card {
+            background-color: var(--slate-50);
+            border: 1px solid var(--slate-200);
+            border-radius: 8px;
+            padding: 0.75rem 0.5rem;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .metric-title {
+            font-size: 0.72rem;
+            color: var(--slate-500);
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-top: 0.2rem;
+        }
+
+        /* Аккордеон фрагментов */
+        .chunk-card {
+            background-color: var(--white);
+            border: 1px solid var(--slate-200);
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            overflow: hidden;
+            transition: border-color 0.15s;
+        }
+
+        .chunk-card:hover {
+            border-color: #CBD5E1;
+        }
+
+        .chunk-header {
+            padding: 0.75rem 1rem;
+            background-color: var(--slate-50);
+            border-bottom: 1px solid transparent;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--slate-800);
+            user-select: none;
+        }
+
+        .chunk-header:hover {
+            background-color: #F1F5F9;
+        }
+
+        .chunk-score {
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 0.15rem 0.45rem;
+            border-radius: 4px;
+            background-color: #E2E8F0;
+            color: var(--slate-700);
+        }
+
+        .chunk-body {
+            padding: 1rem;
+            font-size: 0.85rem;
+            line-height: 1.55;
+            color: var(--slate-700);
+            display: none;
+            background-color: var(--white);
+            border-top: 1px solid var(--slate-200);
+            white-space: pre-line;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .chunk-meta {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--slate-500);
+            margin-bottom: 0.5rem;
+        }
+
+        /* Футер */
+        footer {
+            background-color: var(--white);
+            border-top: 1px solid var(--slate-200);
+            padding: 1rem 2rem;
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--slate-500);
+            margin-top: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Шапка приложения -->
+    <header>
+        <div class="header-brand">
+            <span class="header-logo">⚖️</span>
+            <div>
+                <div class="header-title">Юридический RAG-ассистент: ГК РФ и УК РФ</div>
+                <div class="header-subtitle">Консультационный сервис на базе Qwen2.5-0.5B и гибридного поиска BM25 + SBERT</div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="status-pill" id="healthPill">
+                <span class="status-dot"></span>
+                <span id="healthText">Проверка сервера...</span>
+            </div>
+            <a href="/docs" target="_blank" class="swagger-btn">
+                <span>📚</span> Swagger API
+            </a>
+        </div>
+    </header>
+
+    <!-- Основной контент -->
+    <main>
+        <!-- Карточка ввода запроса и параметров -->
+        <div class="card">
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label for="filterCode">Фильтрация по кодексу:</label>
+                    <select id="filterCode">
+                        <option value="">Все кодексы (автоматически)</option>
+                        <option value="ГК РФ">Гражданский кодекс (ГК РФ)</option>
+                        <option value="УК РФ">Уголовный кодекс (УК РФ)</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label for="searchMode">Режим поиска (Retrieval):</label>
+                    <select id="searchMode">
+                        <option value="hybrid">Гибридный (BM25 + SBERT RRF)</option>
+                        <option value="dense">Плотный (Dense SBERT baseline)</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label for="topK">Количество статей контекста (Top-K):</label>
+                    <div class="range-container">
+                        <input type="range" id="topK" min="1" max="5" value="5" oninput="document.getElementById('topKVal').innerText = this.value">
+                        <span class="range-val" id="topKVal">5</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Готовые пресеты запросов -->
+            <div class="presets-bar">
+                <div class="presets-label">Примеры типовых правовых запросов:</div>
+                <div class="presets-list">
+                    <button class="preset-chip" onclick="setQuery('Какая ответственность предусмотрена за тайное хищение чужого имущества?')">🔒 Кража имущества (ст. 158 УК)</button>
+                    <button class="preset-chip" onclick="setQuery('Что признается сделкой в российском гражданском праве?')">📄 Понятие сделки (ст. 153 ГК)</button>
+                    <button class="preset-chip" onclick="setQuery('Каков общий срок исковой давности и с какого момента он начинает течь?')">⏳ Исковая давность (ст. 196 ГК)</button>
+                    <button class="preset-chip" onclick="setQuery('При каких условиях действия лица при необходимой обороне не являются преступлением?')">🛡️ Необходимая оборона (ст. 37 УК)</button>
+                    <button class="preset-chip" onclick="setQuery('Как получить туристическую визу в Японию гражданину РФ?')">🚫 Вопрос вне юрисдикции (Отказ)</button>
+                </div>
+            </div>
+
+            <!-- Текстовое поле -->
+            <textarea id="queryInput" placeholder="Введите ваш правовой вопрос или описание ситуации (например: На ком лежит обязанность возместить ущерб при ДТП?)..."></textarea>
+
+            <div class="action-row">
+                <button class="btn-primary" id="submitBtn" onclick="submitQuery()">
+                    <span>⚖️</span> Сформировать заключение
+                </button>
+                <button class="btn-secondary" onclick="clearQuery()">Очистить</button>
+            </div>
+        </div>
+
+        <!-- Индикатор выполнения -->
+        <div class="spinner-wrapper" id="spinner">
+            <div class="spinner"></div>
+            <div class="spinner-text">Выполняется поиск норм в ГК/УК РФ и формулирование юридической позиции...</div>
+        </div>
+
+        <!-- Результаты работы -->
+        <div class="results-container" id="results">
+            <!-- Левая колонка: Ответ ассистента -->
+            <div class="card">
+                <div id="faithfulnessBadge" class="badge-faithfulness badge-verified">
+                    <span id="badgeIcon">🛡️</span>
+                    <span id="badgeText">ОТВЕТ ВЕРИФИЦИРОВАН</span>
+                </div>
+                
+                <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.35rem; color: var(--slate-900);">Правовая позиция ассистента</h3>
+                <div id="answerKindNote" style="font-size: 0.8rem; color: var(--slate-500); margin-bottom: 0.85rem;"></div>
+                <div class="answer-content" id="answerContent"></div>
+
+                <div class="citations-section" id="citationsSection">
+                    <div class="citations-label">Цитируемые статьи законодательства:</div>
+                    <div id="citationsList"></div>
+                </div>
+            </div>
+
+            <!-- Правая колонка: Метрики и найденный контекст -->
+            <div>
+                <!-- Карточки скорости и оборудования -->
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-value" id="mRetTime">0 мс</div>
+                        <div class="metric-title">Поиск</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="mGenTime">0 с</div>
+                        <div class="metric-title">Генерация</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="mTokSec">0</div>
+                        <div class="metric-title">Ток/сек</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="mVram">0 МБ</div>
+                        <div class="metric-title">Пик VRAM</div>
+                    </div>
+                </div>
+
+                <!-- Найденные правовые фрагменты -->
+                <div class="card" style="padding: 1.25rem;">
+                    <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 0.75rem; color: var(--slate-900);">Найденные нормы законодательства</h3>
+                    <div id="chunksList"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Футер -->
+    <footer>
+        Юридический RAG-ассистент | Вариант №7 «ГК РФ и УК РФ» | Курсовая работа «Прикладные задачи ИИ» &copy; 2026
+    </footer>
+
+    <script>
+        // Инициализация статуса сервера
+        async function checkHealth() {
+            try {
+                const res = await fetch('/health');
+                if (res.ok) {
+                    const data = await res.json();
+                    document.getElementById('healthText').innerText = `${data.device.toUpperCase()} | VRAM: ${data.vram_allocated_mb} МБ (${data.total_corpus_chunks} норм)`;
+                } else {
+                    document.getElementById('healthText').innerText = 'Сервер не готов';
+                }
+            } catch (e) {
+                document.getElementById('healthText').innerText = 'Ошибка соединения';
+            }
+        }
+        checkHealth();
+
+        function setQuery(text) {
+            document.getElementById('queryInput').value = text;
+            document.getElementById('queryInput').focus();
+        }
+
+        function clearQuery() {
+            document.getElementById('queryInput').value = '';
+            document.getElementById('results').style.display = 'none';
+        }
+
+        async function submitQuery() {
+            const query = document.getElementById('queryInput').value.trim();
+            if (!query) {
+                alert('Пожалуйста, введите текст правового вопроса.');
+                return;
+            }
+
+            const filterCode = document.getElementById('filterCode').value || null;
+            const searchMode = document.getElementById('searchMode').value;
+            const topK = parseInt(document.getElementById('topK').value);
+
+            // Показываем спиннер и скрываем результаты
+            document.getElementById('spinner').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('submitBtn').disabled = true;
+
+            try {
+                const response = await fetch('/api/v1/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query: query,
+                        filter_code: filterCode,
+                        mode: searchMode,
+                        top_k: topK
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Ошибка сервера: ${response.status}`);
+                }
+
+                const data = await response.json();
+                renderResults(data);
+            } catch (err) {
+                alert(`Произошла ошибка при получении консультации: ${err.message}`);
+            } finally {
+                document.getElementById('spinner').style.display = 'none';
+                document.getElementById('submitBtn').disabled = false;
+            }
+        }
+
+        function renderResults(data) {
+            const results = document.getElementById('results');
+            results.style.display = 'grid';
+
+            // 1. Бейдж Faithfulness Shield
+            const f = data.faithfulness;
+            const badge = document.getElementById('faithfulnessBadge');
+            const bText = document.getElementById('badgeText');
+            const bIcon = document.getElementById('badgeIcon');
+
+            badge.className = 'badge-faithfulness';
+            if (f.status === 'EXTRACTIVE_GROUNDED') {
+                badge.classList.add('badge-extractive');
+                bIcon.innerText = '📖';
+                bText.innerText = `ОТВЕТ СОБРАН ПО ТЕКСТУ НОРМЫ (Score: ${f.faithfulness_score.toFixed(2)}) — цитата и статья сверены с источником`;
+            } else if (f.status === 'VERIFIED') {
+                badge.classList.add('badge-verified');
+                bIcon.innerText = '🛡️';
+                bText.innerText = `ОТВЕТ ВЕРИФИЦИРОВАН (Score: ${f.faithfulness_score.toFixed(2)}) — статьи [${f.verified_articles.join(', ')}] подтверждены нормами контекста`;
+            } else if (f.status === 'REFUSAL_GROUNDED') {
+                badge.classList.add('badge-refusal');
+                bIcon.innerText = 'ℹ️';
+                bText.innerText = 'ВОПРОС ВНЕ КОМПЕТЕНЦИИ — ассистент обоснованно сообщил об отсутствии норм в ГК/УК РФ';
+            } else if (f.status === 'PARTIALLY_VERIFIED') {
+                badge.classList.add('badge-warning');
+                bIcon.innerText = '⚠️';
+                bText.innerText = `ЧАСТИЧНО ВЕРИФИЦИРОВАН (Score: ${f.faithfulness_score.toFixed(2)}) — проверены: [${f.verified_articles.join(', ')}], не найдены в контексте: [${f.hallucinated_articles.join(', ')}]`;
+                if (f.unsupported_sanctions && f.unsupported_sanctions.length > 0) {
+                    bText.innerText += `; нет в источнике: ${f.unsupported_sanctions.join(', ')}`;
+                }
+                if (f.unsupported_numbers && f.unsupported_numbers.length > 0) {
+                    bText.innerText += `; числа вне источника: ${f.unsupported_numbers.join(', ')}`;
+                }
+            } else if (f.status === 'EXTRACTIVE_ECHO') {
+                badge.classList.add('badge-warning');
+                bIcon.innerText = '⚠️';
+                bText.innerText = 'МОДЕЛЬ ПЕРЕСКАЗАЛА КОНТЕКСТ — ответ заменён экстрактивным вариантом по тексту нормы';
+            } else if (f.status === 'NO_CITATIONS') {
+                badge.classList.add('badge-refusal');
+                bIcon.innerText = 'ℹ️';
+                bText.innerText = 'ОБЩИЙ ОТВЕТ — в тексте ответа отсутствуют конкретные ссылки на номера статей';
+            } else if (f.status === 'UNGROUNDED') {
+                badge.classList.add('badge-hallucination');
+                bIcon.innerText = '⚠️';
+                bText.innerText = 'ОТВЕТ НЕ ПОДТВЕРЖДЁН ИСТОЧНИКОМ — проверьте норму вручную';
+            } else {
+                badge.classList.add('badge-hallucination');
+                bIcon.innerText = '⚠️';
+                bText.innerText = `ОБНАРУЖЕНА ГАЛЛЮЦИНАЦИЯ! Статьи [${f.hallucinated_articles.join(', ')}] не подтверждены контекстом`;
+            }
+
+            // Пояснение, как именно сформирован ответ
+            const kindNote = document.getElementById('answerKindNote');
+            if (data.answer_kind === 'extractive+llm') {
+                kindNote.innerText = 'Основа ответа — дословный текст найденной нормы; квалификация модели прошла проверку по источнику.';
+            } else if (data.answer_kind === 'extractive_fallback') {
+                kindNote.innerText = 'Ответ сформирован по тексту нормы: свободная формулировка модели не прошла проверку и была отброшена.';
+            } else if (data.answer_kind === 'refusal') {
+                kindNote.innerText = 'Ответ сформирован без генерации: запрос вне предмета ГК РФ и УК РФ.';
+            } else {
+                kindNote.innerText = 'Ответ сформирован по дословному тексту найденной нормы.';
+            }
+            if (data.truncated) {
+                kindNote.innerText += ' Текст нормы показан сокращённо; полный фрагмент доступен в источнике ниже.';
+            }
+
+            // 2. Рендеринг ответа (Markdown)
+            const answerDiv = document.getElementById('answerContent');
+            if (window.marked) {
+                answerDiv.innerHTML = marked.parse(data.answer);
+            } else {
+                answerDiv.innerText = data.answer;
+            }
+
+            // 3. Цитируемые статьи
+            const citList = document.getElementById('citationsList');
+            citList.innerHTML = '';
+            if (f.cited_articles && f.cited_articles.length > 0) {
+                document.getElementById('citationsSection').style.display = 'block';
+                f.cited_articles.forEach(art => {
+                    const tag = document.createElement('span');
+                    tag.className = 'citation-tag';
+                    tag.innerText = `Статья ${art}`;
+                    citList.appendChild(tag);
+                });
+            } else {
+                document.getElementById('citationsSection').style.display = 'none';
+            }
+
+            // 4. Метрики скорости
+            const m = data.metrics;
+            document.getElementById('mRetTime').innerText = `${Math.round(m.retrieval_time_sec * 1000)} мс`;
+            document.getElementById('mGenTime').innerText = `${m.generation_time_sec.toFixed(1)} с`;
+            document.getElementById('mTokSec').innerText = `${m.tokens_per_sec.toFixed(1)}`;
+            document.getElementById('mVram').innerText = `${m.vram_allocated_mb} МБ`;
+
+            // 5. Карточки найденных статей (аккордеон)
+            const chunksDiv = document.getElementById('chunksList');
+            chunksDiv.innerHTML = '';
+            data.retrieved_chunks.forEach((chunk, idx) => {
+                const card = document.createElement('div');
+                card.className = 'chunk-card';
+
+                const header = document.createElement('div');
+                header.className = 'chunk-header';
+                header.innerHTML = `
+                    <span>${idx + 1}. ${chunk.full_citation}</span>
+                    <span class="chunk-score">Score: ${chunk.score.toFixed(2)}</span>
+                `;
+
+                const body = document.createElement('div');
+                body.className = 'chunk-body';
+                if (idx === 0) body.style.display = 'block'; // Первый чанк открыт по умолчанию
+
+                body.innerHTML = `
+                    <div class="chunk-meta">${chunk.chapter || ''} ${chunk.article_title ? '• ' + chunk.article_title : ''}</div>
+                    <div>${chunk.text}</div>
+                `;
+
+                header.onclick = () => {
+                    body.style.display = body.style.display === 'block' ? 'none' : 'block';
+                };
+
+                card.appendChild(header);
+                card.appendChild(body);
+                chunksDiv.appendChild(card);
+            });
+
+            // Плавный скролл к результатам
+            results.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>

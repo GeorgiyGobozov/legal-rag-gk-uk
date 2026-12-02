@@ -1,0 +1,41 @@
+project:
+  name: "Legal-RAG-GK-UK"
+  variant: 7
+  seed: 42
+
+paths:
+  raw_data_dir: "data/raw"
+  processed_data_dir: "data/processed"
+  corpus_file: "data/processed/legal_corpus.jsonl"
+  eval_dataset_file: "data/processed/eval_dataset.json"
+  faiss_index_dir: "data/processed/faiss_index"
+  metrics_dir: "reports/metrics"
+  figures_dir: "reports/figures"
+
+data:
+  sample_size_articles_per_code: null  # null = все статьи, либо целое число (например 50/100) для подвыборки
+  chunk_level: "part"                 # "article" или "part" (часть/пункт нормы)
+  eval_split_ratio: 0.2               # Доля для тестирования без утечек
+
+models:
+  retriever:
+    name: "cointegrated/rubert-tiny2" # или "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+    device: "cuda"                   # "cuda" или "cpu"
+    top_k: 5
+    similarity_metric: "cosine"
+    hybrid_alpha: 0.5                # Вес BM25 против Dense SBERT (0.0 = только BM25, 1.0 = только SBERT)
+  
+  generator:
+    name: "Qwen/Qwen2.5-0.5B-Instruct"
+    device: "cuda"                   # "cuda" или "cpu"
+    torch_dtype: "float16"           # "float16" или "bfloat16" или "int8"
+    load_in_8bit: false
+    load_in_4bit: false
+    max_new_tokens: 256              # Короткая квалификация; экстрактивный ответ не обрезается
+    temperature: 0.1                 # Низкая температура для строгости формулировок
+    top_p: 0.9
+    answer_mode: "grounded"          # grounded | hybrid | llm (llm сейчас работает как hybrid с fallback)
+
+faithfulness:
+  threshold: 0.75
+  strict_citation: true
