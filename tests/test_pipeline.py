@@ -299,3 +299,186 @@ def test_tokenize_legal_text_preserves_article_dots():
     tokens = tokenize_legal_text("Статья 228.3 УК РФ и статья 228")
     assert "228.3" in tokens
     assert "228" in tokens
+
+
+DEFENSE_CHUNKS = [
+    {
+        "code": "УК РФ",
+        "article_num": "37",
+        "part_num": "1",
+        "full_citation": "УК РФ, Статья 37, часть 1",
+        "article_title": "Необходимая оборона",
+        "text": (
+            "Не является преступлением причинение вреда посягающему лицу в состоянии "
+            "необходимой обороны, то есть при защите личности и прав обороняющегося или "
+            "других лиц, охраняемых законом интересов общества или государства от "
+            "общественно опасного посягательства, если это посягательство было сопряжено "
+            "с насилием, опасным для жизни обороняющегося или другого лица, либо с "
+            "непосредственной угрозой применения такого насилия."
+        ),
+        "score": 1.0,
+    },
+    {
+        "code": "УК РФ",
+        "article_num": "37",
+        "part_num": "2",
+        "full_citation": "УК РФ, Статья 37, часть 2",
+        "article_title": "Необходимая оборона",
+        "text": (
+            "Защита от посягательства, не сопряженного с насилием, опасным для жизни "
+            "обороняющегося или другого лица, либо с непосредственной угрозой применения "
+            "такого насилия, является правомерной, если при этом не было допущено "
+            "превышения пределов необходимой обороны, то есть умышленных действий, явно "
+            "не соответствующих характеру и опасности посягательства."
+        ),
+        "score": 0.9,
+    },
+]
+
+
+def test_final_answer_for_conditions_uses_all_parts_of_article():
+    _, meta = LegalGenerator.build_extractive_answer(
+        "При каких условиях действия лица при необходимой обороне не являются преступлением?",
+        DEFENSE_CHUNKS,
+    )
+
+    final_answer = meta["final_answer"]
+
+    assert "Условия:" in final_answer
+    assert "(ч. 1)" in final_answer
+    assert "(ч. 2)" in final_answer
+    assert "превышения пределов" in final_answer
+    # Главный регресс прошлых итераций — обрезка итогового ответа.
+    assert "жизн…" not in final_answer
+    assert not final_answer.rstrip().endswith(("…", "жизн"))
+    assert len(final_answer) > 320
+
+
+def test_final_answer_for_definition_is_short_and_direct():
+    chunks = [
+        {
+            "code": "ГК РФ",
+            "article_num": "153",
+            "part_num": "1",
+            "full_citation": "ГК РФ, Статья 153",
+            "article_title": "Понятие сделки",
+            "text": (
+                "Сделками признаются действия граждан и юридических лиц, направленные "
+                "на установление, изменение или прекращение гражданских прав и обязанностей."
+            ),
+            "score": 1.0,
+        }
+    ]
+
+    _, meta = LegalGenerator.build_extractive_answer("Что признается сделкой?", chunks)
+
+    assert meta["final_answer"].startswith("Сделками признаются")
+    assert "Применимая норма" not in meta["final_answer"]
+
+
+def test_final_answer_for_sanction_question_returns_sanction():
+    chunks = [
+        {
+            "code": "УК РФ",
+            "article_num": "158",
+            "part_num": "1",
+            "full_citation": "УК РФ, Статья 158, часть 1",
+            "article_title": "Кража",
+            "text": "Кража, то есть тайное хищение чужого имущества, наказывается штрафом.",
+            "score": 1.0,
+        }
+    ]
+
+    _, meta = LegalGenerator.build_extractive_answer("Какая ответственность за кражу?", chunks)
+
+    assert meta["final_answer"].startswith("По норме УК РФ, Статья 158, часть 1")
+    assert "штрафом" in meta["final_answer"]
+
+
+def test_generate_grounded_does_not_require_model():
+    # __new__ даёт объект без загрузки весов: grounded-ветка не должна обращаться к модели.
+    generator = LegalGenerator.__new__(LegalGenerator)
+
+    answer, stats = generator.generate("Что признается сделкой?", DEFENSE_CHUNKS, answer_mode="grounded")
+
+    assert stats["answer_kind"] == "extractive"
+    assert stats["generated_tokens"] == 0
+    assert stats["generation_time_sec"] == 0
+    assert stats["generated_answer"] is None
+    assert stats["final_answer"]
+    assert answer
+
+
+def test_summary_check_rejects_institute_from_another_norm():
+    summary = (
+        "Действия лица не являются преступлением, если они совершены "
+        "в состоянии крайней необходимости."
+    )
+
+    supported, reason = LegalGenerator._summary_check(summary, DEFENSE_CHUNKS, DEFENSE_CHUNKS[0])
+
+    assert supported is False
+    assert "другой нормы" in reason
+
+
+def test_summary_check_accepts_second_part_of_same_article():
+    summary = (
+        "Превышение пределов необходимой обороны — это умышленные действия, "
+        "явно не соответствующие характеру и опасности посягательства."
+    )
+
+    supported, reason = LegalGenerator._summary_check(summary, DEFENSE_CHUNKS, DEFENSE_CHUNKS[0])
+
+    assert supported is True, reason
+
+
+def test_summary_check_rejects_truncated_answer():
+    summary = (
+        "Кража, совершенная лицом, подвергнутым административному наказанию, "
+        "наказывается штрафом в размере до сорока тысяч рублей либо лишением…"
+    )
+
+    supported, reason = LegalGenerator._summary_check(summary, DEFENSE_CHUNKS, DEFENSE_CHUNKS[0])
+
+    assert supported is False
+    assert "обрывается" in reason
+
+
+def test_summary_check_rejects_answer_about_neighbouring_article():
+    chunks = [
+        {
+            "code": "УК РФ",
+            "article_num": "158",
+            "part_num": "1",
+            "full_citation": "УК РФ, Статья 158, часть 1",
+            "article_title": "Кража",
+            "text": (
+                "Кража, то есть тайное хищение чужого имущества, наказывается штрафом "
+                "в размере до восьмидесяти тысяч рублей либо лишением свободы на срок до двух лет."
+            ),
+            "score": 1.0,
+        },
+        {
+            "code": "УК РФ",
+            "article_num": "158.1",
+            "part_num": "1",
+            "full_citation": "УК РФ, Статья 158.1",
+            "article_title": "Мелкое хищение",
+            "text": (
+                "Мелкое хищение чужого имущества, совершенное лицом, подвергнутым "
+                "административному наказанию за мелкое хищение, наказывается штрафом "
+                "в размере до сорока тысяч рублей либо лишением свободы на срок до одного года."
+            ),
+            "score": 0.9,
+        },
+    ]
+    summary = (
+        "Лицо, ранее подвергнутое административному наказанию за мелкое хищение, "
+        "за повторное мелкое хищение наказывается штрафом до сорока тысяч рублей "
+        "или лишением свободы до одного года."
+    )
+
+    supported, reason = LegalGenerator._summary_check(summary, chunks, chunks[0])
+
+    assert supported is False
+    assert "другую норму" in reason

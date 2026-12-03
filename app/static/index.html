@@ -636,7 +636,7 @@
                 <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.35rem; color: var(--slate-900);">Правовая позиция ассистента</h3>
                 <div id="answerKindNote" style="font-size: 0.8rem; color: var(--slate-500); margin-bottom: 0.35rem;"></div>
                 <div id="finalAnswerNote" style="font-size: 0.9rem; color: var(--slate-700, #334155); margin-bottom: 0.85rem;"></div>
-                <div id="generatedAnswerNote" style="font-size: 0.85rem; margin-bottom: 0.85rem;"></div>
+                <div id="generatedAnswerNote" style="font-size: 0.85rem; margin-bottom: 0.85rem; white-space: pre-line; line-height: 1.45;"></div>
                 <div class="answer-content" id="answerContent"></div>
 
                 <div class="citations-section" id="citationsSection">
@@ -848,7 +848,7 @@
                             warn + '\n' +
                             'Смысл/причина: ' + expl + '\n' +
                             'Черновик LLM:\n' + String(data.generated_answer) +
-                            '\nИспользуйте дословную норму и «Итоговый ответ» выше.';
+                            '\nИспользуйте дословную норму и «Итоговый ответ» ниже.';
                     }
                 } else {
                     generatedAnswerNote.innerText = '';

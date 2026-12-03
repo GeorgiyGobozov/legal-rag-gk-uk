@@ -5,7 +5,7 @@ import time
 import logging
 from pathlib import Path
 from contextlib import asynccontextmanager
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Literal
 
 import torch
 from fastapi import FastAPI, HTTPException, Query
@@ -105,12 +105,13 @@ class GenerateRequest(BaseModel):
     filter_code: Optional[str] = Field(None, description="Фильтр по кодексу", json_schema_extra={"example": "ГК РФ"})
     top_k: int = Field(5, ge=1, le=10, description="Количество статей контекста")
     mode: str = Field("hybrid", description="Режим поиска ('hybrid' или 'dense')", json_schema_extra={"example": "hybrid"})
-    answer_mode: Optional[str] = Field(
+    answer_mode: Optional[Literal["grounded", "hybrid", "llm"]] = Field(
         None,
         description=(
             "Режим генерации: 'grounded' (без LLM, экстрактивный + «Итоговый ответ»), "
             "'hybrid' (добавить проверяемую квалификацию Qwen под FaithfulnessGuard), "
-            "'llm' (резервный генеративный режим с fallback). По умолчанию — из конфига."
+            "'llm' (более развёрнутый сгенерированный ответ под тем же guard; при отказе — fallback). "
+            "По умолчанию — из конфига."
         ),
         json_schema_extra={"example": "grounded"},
     )
