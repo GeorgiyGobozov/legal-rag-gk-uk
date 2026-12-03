@@ -751,7 +751,11 @@ class LegalGenerator:
         return answer, {"truncated": truncated, "primary": primary, "final_answer": final_answer}
 
     @staticmethod
-    def postprocess_summary(text: str, context_chunks: List[Dict[str, Any]]) -> str:
+    def postprocess_summary(
+        text: str,
+        context_chunks: List[Dict[str, Any]],
+        max_chars: int = 500,
+    ) -> str:
         """
         Чистит ответ модели от эха контекста, служебных блоков и обрывов.
         """
@@ -776,8 +780,8 @@ class LegalGenerator:
         # Убираем возможный четвёртый пункт, но не режем по числу внутри текста.
         result = re.split(r"\n\s*4[.)]\s+", result, maxsplit=1)[0].strip()
 
-        if len(result) > 500:
-            cut = result[:500]
+        if len(result) > max_chars:
+            cut = result[:max_chars]
             sentence_end = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "))
             if sentence_end > 200:
                 result = cut[: sentence_end + 1].strip()
@@ -974,7 +978,11 @@ class LegalGenerator:
             gen_tokens = outputs[0][input_len:]
             generated_tokens = len(gen_tokens)
             raw_summary = self.tokenizer.decode(gen_tokens, skip_special_tokens=True).strip()
-            summary = self.postprocess_summary(raw_summary, context_chunks)
+            summary = self.postprocess_summary(
+                raw_summary,
+                context_chunks,
+                max_chars=900 if answer_mode == "llm" else 500,
+            )
             generated_answer = summary or None
             primary_chunk = extractive_meta.get("primary")
             supported, rejection_reason = self._summary_check(
