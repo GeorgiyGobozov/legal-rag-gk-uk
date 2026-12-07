@@ -16,8 +16,7 @@ env/
 !.env.example
 
 # Всё, что не исходный код приложения
-README.md
-CHANGELOG.md
+
 master-promt.md
 Kursovaya_rabota__Prikladnye_zadachi_II.pdf
 sto-13-2016(2).pdf
@@ -30,6 +29,8 @@ docs/
 *.docx
 *.pptx
 *.md
+!README.md
+!CHANGELOG.md
 !.gitignore
 
 # Собранные артефакты / индексы / модели
