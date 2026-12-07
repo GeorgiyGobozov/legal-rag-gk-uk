@@ -157,24 +157,13 @@ make run
 
 ---
 
-## 9. Материалы и документы для защиты курсовой работы
-* **Пояснительная записка (`.docx`):** [reports/Пояснительная_записка.docx](file:///c:/Users/Гоша/Desktop/нейрочота/2%20курс%201%20семак/курсач/legal-rag-gk-uk/reports/Пояснительная_записка.docx) — оформлена по **СТО-13-2016 (ЛГТУ)** и ТЗ варианта 7 (основная часть 29 стр., всего 36 стр., 0 приложений); пересборка: `python -X utf8 scripts/build_explanatory_note.py`.
-* **Презентация (`.pptx`):** [reports/Презентация_защиты.pptx](file:///c:/Users/Гоша/Desktop/нейрочота/2%20курс%201%20семак/курсач/legal-rag-gk-uk/reports/Презентация_защиты.pptx) — **13 слайдов** (ТЗ: 12–15); пересборка: `python -X utf8 scripts/build_presentation.py`.
-* **План презентации:** [reports/presentation_outline.md](file:///c:/Users/Гоша/Desktop/нейрочота/2%20курс%201%20семак/курсач/legal-rag-gk-uk/reports/presentation_outline.md) — структура 13 слайдов и финальные контрольные цифры.
-* **Речь на защиту:** [reports/defense_speech.md](file:///c:/Users/Гоша/Desktop/нейрочота/2%20курс%201%20семак/курсач/legal-rag-gk-uk/reports/defense_speech.md) — живой доклад на 8–10 минут + 5 минут ответы на вопросы комиссии.
-* **Анализ ошибок:** [reports/error_analysis.md](file:///c:/Users/Гоша/Desktop/нейрочота/2%20курс%201%20семак/курсач/legal-rag-gk-uk/reports/error_analysis.md) — типология 5 классов ошибок и разбор кейсов.
-* **Метрики и графики:** [reports/metrics/fixed2_metrics.json](file:///c:/Users/Гоша/Desktop/нейрочота/2%20курс%201%20семак/курсач/legal-rag-gk-uk/reports/metrics/fixed2_metrics.json), [reports/metrics/fixed2_detailed.json](file:///c:/Users/Гоша/Desktop/нейрочота/2%20курс%201%20семак/курсач/legal-rag-gk-uk/reports/metrics/fixed2_detailed.json), сводная таблица [reports/metrics/comparison_table.md](file:///c:/Users/Гоша/Desktop/нейрочота/2%20курс%201%20семак/курсач/legal-rag-gk-uk/reports/metrics/comparison_table.md), графики в `reports/figures/`.
-* **Воспроизводимость и Git:** Репозиторий `source-only` (в git не коммитятся данные, индексы, веса моделей и отчёты). Пошаговое воспроизведение при наличии исходных кодексов: `make setup && make data && make eval && make test && make run` (`python -m pytest tests/ -q` $\to$ 35 тестов).
-
----
-
-## 10. Ограничения и дисклеймер
+## 9. Ограничения и дисклеймер
 > [!CAUTION]
 > **Юридический дисклеймер:** Настоящий программный комплекс является учебной разработкой по курсу «Прикладные задачи ИИ» и не заменяет консультацию квалифицированного юриста или адвоката. Решения ассистента базируются исключительно на предоставленных выгрузках законов.
 
 ---
 
-## 11. Структура репозитория
+## 10. Структура репозитория
 ```text
 legal-rag-gk-uk/
 ├── README.md                      # Главная документация проекта
